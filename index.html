@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نسخ فيديو</title>
+<style>
+  :root { --ink:#14161a; --muted:#6b7280; --line:#e5e7eb; --acc:#111827; --ok:#0f7b3f; --bad:#b42318; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#f7f7f8; color:var(--ink);
+         font-family: -apple-system, "Segoe UI", "Noto Kufi Arabic", "Cairo", system-ui, sans-serif;
+         font-size:16px; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:22px; margin:8px 0 4px; }
+  h2 { font-size:18px; margin:24px 0 8px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 16px; }
+  .drop { display:flex; align-items:center; justify-content:center; text-align:center;
+          min-height:120px; padding:16px; border:2px dashed #c9ccd3; border-radius:14px;
+          background:#fff; cursor:pointer; font-weight:600; color:#374151; }
+  .drop.over { border-color:#111827; background:#f2f3f5; }
+  .drop small { display:block; font-weight:400; color:var(--muted); margin-top:6px; font-size:13px; }
+  .row { display:flex; gap:12px; margin-top:16px; flex-wrap:wrap; }
+  .field { flex:1 1 180px; }
+  .lbl { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
+  .chips { display:flex; gap:8px; }
+  .chips label { flex:1; }
+  .chips input { position:absolute; opacity:0; pointer-events:none; }
+  .chips span { display:block; text-align:center; padding:10px 6px; border:1px solid var(--line);
+                border-radius:10px; background:#fff; font-size:15px; }
+  .chips input:checked + span { background:var(--acc); color:#fff; border-color:var(--acc); }
+  select { width:100%; padding:11px; border:1px solid var(--line); border-radius:10px; background:#fff;
+           font-size:15px; font-family:inherit; }
+  details.pass { margin-top:14px; font-size:13px; color:var(--muted); }
+  details.pass input { width:100%; margin-top:8px; padding:10px; border:1px solid var(--line);
+                       border-radius:10px; font-size:15px; font-family:inherit; }
+  button#go { width:100%; margin-top:18px; padding:15px; border:0; border-radius:12px;
+              background:var(--acc); color:#fff; font-size:17px; font-weight:700; font-family:inherit; }
+  button#go:disabled { opacity:.45; }
+  #status { margin-top:20px; }
+  .bar { height:8px; background:#e5e7eb; border-radius:99px; overflow:hidden; }
+  #fill { height:100%; width:0; background:#111827; transition:width .3s; }
+  #statusText { font-size:14px; color:var(--muted); margin:8px 0 0; }
+  #results ul { list-style:none; padding:0; margin:0; }
+  #results li { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+                margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  #results a.dl { color:#fff; background:var(--ok); text-decoration:none; padding:8px 14px;
+                  border-radius:9px; font-size:14px; font-weight:600; white-space:nowrap; }
+  #results .meta { font-size:13px; color:var(--muted); }
+  .err { color:var(--bad); font-size:14px; margin-top:12px; }
+  .note { font-size:12px; color:var(--muted); margin-top:26px; }
+  a { color:#1f2937; }
+</style>
+</head>
+<body>
+<main>
+  <h1>نسخ فيديو</h1>
+  <p class="sub">فيديو واحد يدخل، ونسخ كتير تخرج. كل نسخة ببداية مختلفة، وسرعة مختلفة شوية، وزوم وإزاحة، ودرجة لون وصوت. الأصل مش بيتلمس.</p>
+
+  <label class="drop" id="drop">
+    <input id="file" type="file" accept="video/*" hidden>
+    <span id="dropText">اختار فيديو أو اسحبه هنا<small>mp4 / mov / أي فيديو</small></span>
+  </label>
+
+  <div class="row">
+    <div class="field">
+      <span class="lbl">قوة الاختلاف</span>
+      <div class="chips" id="presets">
+        <label><input type="radio" name="preset" value="light"><span>خفيف</span></label>
+        <label><input type="radio" name="preset" value="medium" checked><span>متوسط</span></label>
+        <label><input type="radio" name="preset" value="strong"><span>قوي</span></label>
+      </div>
+    </div>
+    <div class="field">
+      <span class="lbl">عدد النسخ</span>
+      <select id="count">
+        <option>1</option><option>2</option><option selected>3</option><option>4</option>
+        <option>5</option><option>6</option><option>7</option><option>8</option>
+        <option>9</option><option>10</option>
+      </select>
+    </div>
+  </div>
+
+  <details class="pass" id="passBox">
+    <summary>كلمة السر</summary>
+    <input id="pass" type="password" placeholder="كلمة سر التطبيق" autocomplete="off">
+  </details>
+
+  <button id="go">ابدأ</button>
+
+  <section id="status" hidden>
+    <div class="bar"><div id="fill"></div></div>
+    <p id="statusText"></p>
+  </section>
+
+  <section id="results" hidden>
+    <h2>النسخ جاهزة</h2>
+    <ul id="list"></ul>
+    <p><a id="report" target="_blank" rel="noopener">تقرير القيم لكل نسخة</a></p>
+  </section>
+
+  <p class="note">الرندر بيشتغل على GitHub Actions (مجاني للمستودع العام)، والنسخ بتنزل من Releases. الملف الأصلي بيتقرأ بس ومش بيتغير.</p>
+</main>
+
+<script>
+(function () {
+  var CHUNK = 3 * 1024 * 1024;
+  var file = null, busy = false, timer = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var drop = $('drop'), input = $('file'), go = $('go');
+
+  var saved = localStorage.getItem('vidversa_pass') || '';
+  if (saved) $('pass').value = saved;
+
+  function human(n) {
+    if (n > 1048576) return (n / 1048576).toFixed(1) + ' ميجا';
+    if (n > 1024) return Math.round(n / 1024) + ' كيلو';
+    return n + ' بايت';
+  }
+
+  function setStatus(text, pct) {
+    $('status').hidden = false;
+    $('statusText').textContent = text;
+    if (typeof pct === 'number') $('fill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  }
+
+  function fail(msg) {
+    busy = false;
+    go.disabled = false;
+    setStatus(msg, 0);
+    $('statusText').className = 'err';
+  }
+
+  function pass() { return $('pass').value.trim(); }
+
+  async function readError(r) {
+    try {
+      var j = await r.json();
+      if (j && j.error === 'pass') return 'كلمة السر غلط';
+      return (j && j.error) ? j.error : ('خطأ ' + r.status);
+    } catch (e) { return 'خطأ ' + r.status; }
+  }
+
+  drop.addEventListener('click', function () { if (!busy) input.click(); });
+  input.addEventListener('change', function () {
+    file = input.files && input.files[0];
+    if (file) {
+      $('dropText').innerHTML = file.name + '<small>' + human(file.size) + '</small>';
+    }
+  });
+  ['dragenter', 'dragover'].forEach(function (e) {
+    drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (e) {
+    drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function (ev) {
+    var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+    if (f && !busy) {
+      file = f;
+      $('dropText').innerHTML = f.name + '<small>' + human(f.size) + '</small>';
+    }
+  });
+
+  go.addEventListener('click', async function () {
+    if (busy) return;
+    if (!file) { fail('اختار فيديو الأول'); return; }
+    busy = true;
+    go.disabled = true;
+    $('results').hidden = true;
+    $('list').innerHTML = '';
+    $('statusText').className = '';
+    localStorage.setItem('vidversa_pass', pass());
+
+    var preset = document.querySelector('input[name=preset]:checked').value;
+    var count = parseInt($('count').value, 10) || 3;
+    var total = Math.ceil(file.size / CHUNK);
+    var shas = [];
+
+    try {
+      for (var i = 0; i < total; i++) {
+        var blob = file.slice(i * CHUNK, (i + 1) * CHUNK);
+        var r = await fetch('/api/chunk', {
+          method: 'POST',
+          headers: { 'x-pass': pass(), 'content-type': 'application/octet-stream' },
+          body: blob
+        });
+        if (!r.ok) throw new Error(await readError(r));
+        var j = await r.json();
+        shas.push(j.sha);
+        setStatus('جاري الرفع… ' + (i + 1) + ' من ' + total, Math.round((i + 1) / total * 40));
+      }
+
+      setStatus('جاري تجهيز المهمة…', 45);
+      var fr = await fetch('/api/finish', {
+        method: 'POST',
+        headers: { 'x-pass': pass(), 'content-type': 'application/json' },
+        body: JSON.stringify({ filename: file.name, preset: preset, count: count, chunks: shas })
+      });
+      if (!fr.ok) throw new Error(await readError(fr));
+      var job = await fr.json();
+      poll(job.job, job.run_url);
+    } catch (e) {
+      fail('وقف: ' + (e && e.message ? e.message : 'خطأ'));
+    }
+  });
+
+  function poll(job, runUrl) {
+    var started = Date.now();
+    var wait = 0;
+    setStatus('المهمة اتبعتت. الرندر هيبدأ خلال ثواني…', 50);
+
+    function tick() {
+      fetch('/api/status?job=' + encodeURIComponent(job))
+        .then(function (r) { return r.json(); })
+        .then(function (s) {
+          var secs = Math.round((Date.now() - started) / 1000);
+          if (s.status === 'queued' || s.status === 'waiting' || !s.status) {
+            wait++;
+            setStatus('مستني الدور على GitHub… (' + secs + ' ث)', 52);
+          } else if (s.status === 'in_progress') {
+            setStatus('جاري الرندر… (' + secs + ' ث)', 70);
+          } else if (s.conclusion === 'success') {
+            done(s);
+            return;
+          } else if (s.conclusion) {
+            fail('الرندر فشل (' + s.conclusion + '). تفاصيل: ' + (s.run_url || runUrl || ''));
+            return;
+          }
+          if (secs > 2400) { fail('خد وقت أطول من المتوقع. شوف اللوج: ' + (s.run_url || runUrl || '')); return; }
+          timer = setTimeout(tick, 6000);
+        })
+        .catch(function () { timer = setTimeout(tick, 8000); });
+    }
+    tick();
+  }
+
+  function done(s) {
+    busy = false;
+    go.disabled = false;
+    setStatus('خلص. ' + s.assets.length + ' ملف جاهز للتنزيل.', 100);
+    var list = $('list');
+    s.assets.filter(function (a) { return /\.mp4$/i.test(a.name); }).sort(function (a, b) {
+      return a.name.localeCompare(b.name);
+    }).forEach(function (a) {
+      var li = document.createElement('li');
+      var left = document.createElement('div');
+      left.innerHTML = '<div>' + a.name + '</div><div class="meta">' + human(a.size) + '</div>';
+      var link = document.createElement('a');
+      link.className = 'dl';
+      link.href = a.url;
+      link.textContent = 'نزّل';
+      li.appendChild(left);
+      li.appendChild(link);
+      list.appendChild(li);
+    });
+    if (s.report_url) {
+      $('report').href = s.report_url;
+      $('report').style.display = '';
+    } else {
+      $('report').style.display = 'none';
+    }
+    $('results').hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

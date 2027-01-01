@@ -1,0 +1,68 @@
+name: render
+
+run-name: job-${{ inputs.job }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: job id
+        required: true
+      preset:
+        description: light | medium | strong
+        required: true
+        default: medium
+      count:
+        description: number of copies
+        required: true
+        default: '3'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-${{ inputs.job }}
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: ffmpeg version
+        run: |
+          ffmpeg -hide_banner -version | head -2
+          command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          ffprobe -version | head -1
+
+      - name: Render copies
+        env:
+          JOB: ${{ inputs.job }}
+          PRESET: ${{ inputs.preset }}
+          COUNT: ${{ inputs.count }}
+        run: python3 scripts/make_copies.py
+
+      - name: Publish release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB: ${{ inputs.job }}
+        run: |
+          set -e
+          ls -la out || true
+          if ls out/*.mp4 >/dev/null 2>&1 || [ -f report.txt ]; then
+            gh release create "job-$JOB" \
+              --title "نسخ $JOB" \
+              --notes "نسخ فيديو — $JOB (preset: ${{ inputs.preset }}, count: ${{ inputs.count }})" \
+              out/*.mp4 report.txt report.json 2>&1 || gh release upload "job-$JOB" out/*.mp4 report.txt report.json --clobber
+          fi
+
+      - name: Delete job branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB: ${{ inputs.job }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/job-$JOB" || true
