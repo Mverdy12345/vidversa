@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نسخ فيديو — فيديو واحد، نسخ كتير مختلفة</title>
+<style>
+  :root {
+    --bg: #0a0c10; --panel: #11151b; --panel2: #161b22; --line: #232b36;
+    --ink: #e9eef6; --muted: #93a1b3; --acc: #3d8bff; --acc2: #1b4fa0;
+    --ok: #21a366; --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font-family: -apple-system, "Segoe UI", "Noto Kufi Arabic", "Cairo", system-ui, sans-serif;
+         font-size: 16px; line-height: 1.75; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+  section { border-top: 1px solid var(--line); padding: 44px 0; }
+  section:first-of-type { border-top: 0; }
+  h1 { font-size: 40px; line-height: 1.25; margin: 18px 0 14px; letter-spacing: -0.5px; }
+  h1 .accent { color: var(--acc); }
+  h2 { font-size: 24px; margin: 0 0 12px; }
+  h3 { font-size: 17px; margin: 0 0 4px; }
+  p { margin: 0 0 14px; color: var(--muted); }
+  p.lead { font-size: 17px; color: #c3cddb; }
+  .pill { display: inline-block; padding: 6px 14px; border: 1px solid var(--line);
+          border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 13px; }
+  .btns { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+  .btn { display: inline-block; padding: 13px 22px; border-radius: 12px; font-weight: 700;
+         text-decoration: none; font-size: 15px; border: 1px solid transparent; cursor: pointer;
+         font-family: inherit; }
+  .btn.primary { background: var(--acc); color: #04080f; }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .card p { margin: 0; font-size: 14px; }
+  .card .big { font-size: 15px; color: var(--ink); font-weight: 700; }
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+          min-height: 132px; padding: 18px; border: 1.5px dashed #2c3644; border-radius: 14px;
+          background: var(--panel); cursor: pointer; font-weight: 700; color: #c3cddb; position: relative; overflow: hidden; }
+  .drop.over { border-color: var(--acc); background: #101722; }
+  .drop small { display: block; font-weight: 400; color: var(--muted); margin-top: 6px; font-size: 13px; }
+  .fileinput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  .or { text-align: center; color: var(--muted); font-size: 13px; margin: 14px 0; }
+  input[type=url], input[type=password] { width: 100%; padding: 13px 14px; border-radius: 12px;
+          border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+          font-size: 15px; font-family: inherit; }
+  input[type=url]:focus, input[type=password]:focus { outline: none; border-color: var(--acc); }
+  .row { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+  .field { flex: 1 1 200px; }
+  .lbl { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .chips { display: flex; gap: 8px; }
+  .chips label { flex: 1; }
+  .chips input { position: absolute; opacity: 0; pointer-events: none; }
+  .chips span { display: block; text-align: center; padding: 11px 6px; border: 1px solid var(--line);
+                border-radius: 12px; background: var(--panel); font-size: 15px; color: var(--muted); }
+  .chips input:checked + span { background: var(--acc); color: #04080f; border-color: var(--acc); font-weight: 700; }
+  select { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px;
+           background: var(--panel); color: var(--ink); font-size: 15px; font-family: inherit; }
+  #go { width: 100%; margin-top: 18px; padding: 15px; font-size: 17px; }
+  .bar { height: 8px; background: #1a212b; border-radius: 99px; overflow: hidden; margin-top: 20px; }
+  #fill { height: 100%; width: 0; background: var(--acc); transition: width .3s; }
+  #statusText { font-size: 14px; color: var(--muted); margin: 10px 0 0; }
+  #statusText.err { color: var(--bad); }
+  ul.results { list-style: none; padding: 0; margin: 18px 0 0; }
+  ul.results li { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+                  padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center;
+                  justify-content: space-between; gap: 12px; }
+  ul.results .name { font-weight: 700; }
+  ul.results .meta { font-size: 13px; color: var(--muted); }
+  a.dl { background: var(--acc); color: #04080f; text-decoration: none; padding: 9px 16px;
+         border-radius: 10px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  details.pass { margin-top: 16px; font-size: 13px; color: var(--muted); }
+  details.pass input { margin-top: 8px; }
+  details.qa { border-top: 1px solid var(--line); padding: 14px 0; }
+  details.qa summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+  details.qa p { margin: 10px 0 0; font-size: 14px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .tag { font-size: 13px; padding: 5px 12px; border-radius: 999px; background: var(--panel2);
+         border: 1px solid var(--line); color: #c3cddb; }
+  footer { border-top: 1px solid var(--line); padding: 26px 0 60px; color: var(--muted); font-size: 13px; }
+  a { color: var(--acc); }
+  @media (max-width: 520px) { h1 { font-size: 30px; } h2 { font-size: 21px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section style="padding-top:48px">
+    <span class="pill">فيديو واحد يدخل… نسخ كتير تخرج</span>
+    <h1>فيديو واحد، <span class="accent">نسخ كتير</span> مختلفة</h1>
+    <p class="lead">ارفع الفيديو من جهازك أو الصق لينك من قناتك، واختار قوة الاختلاف وعدد النسخ. كل نسخة بتطلع ببداية وسرعة وزوم ولون وصوت مختلف، والأصل مش بيتلمس.</p>
+    <div class="btns">
+      <a class="btn primary" href="#work">ابدأ الآن</a>
+      <a class="btn ghost" href="#how">إزاي بيشتغل</a>
+    </div>
+  </section>
+
+  <section id="how">
+    <h2>ليه تعمل نسخ مختلفة؟</h2>
+    <p>لما نفس الفيديو ينزل على أكتر من حساب أو صفحة بنفس الشكل بالمللي، المنصات بتشوفه مكرر، والوصول بيقل. النسخ اللي بتختلف في البداية والسرعة والكادر واللون بتفضل نفس المحتوى، لكن مش نسخة متطابقة.</p>
+    <p>الموقع بيعمل ده لك تلقائيًا: أنت بتختار الفيديو والبريست وعدد النسخ، وهو يعمل الباقي ويجهّزلك التحميل.</p>
+  </section>
+
+  <section id="work">
+    <h2>ارفع فيديو أو الصق لينك</h2>
+    <p>الرفع من جهازك، أو الصق لينك فيديو (يوتيوب، تيك توك، فيسبوك…). اللينك بيتحمّل ويتعمل منه النسخ من غير ما تنزّله الأول.</p>
+
+    <label class="drop" id="drop">
+      <input id="file" type="file" accept="video/*" class="fileinput">
+      <span id="dropText">اختار فيديو أو اسحبه هنا<small>mp4 / mov / أي فيديو</small></span>
+    </label>
+
+    <div class="or">— أو —</div>
+    <input id="url" type="url" placeholder="الصق لينك الفيديو" autocomplete="off">
+
+    <div class="row">
+      <div class="field">
+        <span class="lbl">قوة الاختلاف</span>
+        <div class="chips" id="presets">
+          <label><input type="radio" name="preset" value="light"><span>خفيف</span></label>
+          <label><input type="radio" name="preset" value="medium" checked><span>متوسط</span></label>
+          <label><input type="radio" name="preset" value="strong"><span>قوي</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl">عدد النسخ</span>
+        <select id="count">
+          <option>1</option><option>2</option><option selected>3</option><option>4</option>
+          <option>5</option><option>6</option><option>7</option><option>8</option>
+          <option>9</option><option>10</option>
+        </select>
+      </div>
+    </div>
+
+    <details class="pass">
+      <summary>كلمة السر</summary>
+      <input id="pass" type="password" placeholder="كلمة سر التطبيق" autocomplete="off">
+    </details>
+
+    <button class="btn primary" id="go">ابدأ</button>
+
+    <div id="status" hidden>
+      <div class="bar"><div id="fill"></div></div>
+      <p id="statusText"></p>
+    </div>
+
+    <div id="results" hidden>
+      <h3 style="margin-top:24px">النسخ جاهزة</h3>
+      <ul class="results" id="list"></ul>
+      <p style="margin-top:12px"><a id="report" target="_blank" rel="noopener">تقرير القيم لكل نسخة</a></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>إيه اللي بيتغير في كل نسخة</h2>
+    <p>كل نسخة بتاخد قيمها لوحدها، جوه حدود البريست اللي تختاره.</p>
+    <div class="cards">
+      <div class="card"><div class="big">البداية</div><p>قص من نقطة مختلفة، ونهاية مختلفة شوية.</p></div>
+      <div class="card"><div class="big">السرعة</div><p>أسرع أو أبطأ شوية، والصوت معاها من غير ما النبرة تتغير.</p></div>
+      <div class="card"><div class="big">الزوم والكادر</div><p>تكبير بسيط وإزاحة، فالكادر مش زي الأصل.</p></div>
+      <div class="card"><div class="big">الألوان</div><p>حرارة وتباين وتشبع مختلف في كل نسخة.</p></div>
+      <div class="card"><div class="big">الصوت</div><p>تطبيع الجهارة مع ميل بسيط في الباس والتريبل.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>تقرير لكل مجموعة</h2>
+    <p>مع كل نسخ بيطلع ملف <span dir="ltr">report.txt</span> فيه كل قيمة استخدمت في كل نسخة: البداية، الطول، السرعة، الزوم، الإزاحة، التباين والتشبع والحرارة، ومستويات الصوت. تقدر تنزّله من نفس الصفحة بعد ما النسخ تخلص.</p>
+  </section>
+
+  <section>
+    <h2>أسئلة سريعة</h2>
+    <details class="qa"><summary>الفيديو الأصلي بيتغير؟</summary><p>لأ. بيتقرأ بس، وكل نسخة بتتكتب في ملف لوحدها.</p></details>
+    <details class="qa"><summary>النسخ بتاخد وقت قد إيه؟</summary><p>من دقيقة لدقيقتين لفيديو قصير، حسب طول الفيديو وعدد النسخ. الصفحة بتوريك الحالة لحد ما تخلص.</p></details>
+    <details class="qa"><summary>ينفع من الموبايل؟</summary><p>أيوه، الصفحة متظبطة للموبايل، وبتنزّل النسخ من روابط مباشرة.</p></details>
+    <details class="qa"><summary>اللينك بيتحمّل فين؟</summary><p>على جهاز الرندر نفسه، مش على موبايلك. لو اللينك مش شغال هيظهرلك خطأ قصير.</p></details>
+  </section>
+
+  <footer>
+    الرندر بيشتغل على GitHub Actions، والنسخ بتتنشر على GitHub Releases. مفيش أي خدمة مدفوعة في الطريق.
+  </footer>
+</div>
+
+<script>
+(function () {
+  var CHUNK = 2 * 1024 * 1024;
+  var file = null, busy = false, timer = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var drop = $('drop'), input = $('file'), go = $('go');
+
+  var saved = localStorage.getItem('vidversa_pass') || '';
+  if (saved) $('pass').value = saved;
+
+  function human(n) {
+    if (n > 1048576) return (n / 1048576).toFixed(1) + ' ميجا';
+    if (n > 1024) return Math.round(n / 1024) + ' كيلو';
+    return n + ' بايت';
+  }
+  function pass() { return $('pass').value.trim(); }
+  function preset() { return document.querySelector('input[name=preset]:checked').value; }
+  function copies() { return parseInt($('count').value, 10) || 3; }
+
+  function setStatus(text, pct) {
+    $('status').hidden = false;
+    $('statusText').className = '';
+    $('statusText').textContent = text;
+    if (typeof pct === 'number') $('fill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  }
+  function fail(msg) {
+    busy = false; go.disabled = false;
+    $('status').hidden = false;
+    $('statusText').className = 'err';
+    $('statusText').textContent = msg;
+    $('fill').style.width = '0';
+  }
+  async function readError(r) {
+    try {
+      var j = await r.json();
+      if (j && j.why) return j.why;
+      if (j && j.error === 'pass') return 'كلمة السر غلط';
+      return (j && j.error) ? j.error : ('خطأ ' + r.status);
+    } catch (e) { return 'خطأ ' + r.status; }
+  }
+
+  drop.addEventListener('click', function () { if (!busy) input.click(); });
+  input.addEventListener('change', function () {
+    file = input.files && input.files[0];
+    if (file) { $('url').value = ''; $('dropText').innerHTML = file.name + '<small>' + human(file.size) + '</small>'; }
+  });
+  ['dragenter', 'dragover'].forEach(function (e) {
+    drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (e) {
+    drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function (ev) {
+    var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+    if (f && !busy) {
+      file = f; $('url').value = '';
+      $('dropText').innerHTML = f.name + '<small>' + human(f.size) + '</small>';
+    }
+  });
+  $('url').addEventListener('input', function () {
+    if ($('url').value.trim()) { file = null; $('dropText').innerHTML = 'اختار فيديو أو اسحبه هنا<small>mp4 / mov / أي فيديو</small>'; }
+  });
+
+  go.addEventListener('click', async function () {
+    if (busy) return;
+    var link = $('url').value.trim();
+    if (!file && !link) { fail('اختار فيديو أو الصق لينك'); return; }
+
+    busy = true; go.disabled = true;
+    $('results').hidden = true; $('list').innerHTML = '';
+    localStorage.setItem('vidversa_pass', pass());
+
+    try {
+      if (link) {
+        setStatus('بنتأكد من اللينك…', 30);
+        var lr = await fetch('/api/link', {
+          method: 'POST',
+          headers: { 'x-pass': pass(), 'content-type': 'application/json' },
+          body: JSON.stringify({ url: link, preset: preset(), count: copies() })
+        });
+        if (!lr.ok) throw new Error(await readError(lr));
+        var lj = await lr.json();
+        setStatus('اللينك من قناتك (' + (lj.channel || '') + '). جاري التجهيز…', 50);
+        poll(lj.job, null);
+        return;
+      }
+
+      var total = Math.ceil(file.size / CHUNK);
+      var shas = [];
+      for (var i = 0; i < total; i++) {
+        var blob = file.slice(i * CHUNK, (i + 1) * CHUNK);
+        var j = null, lastErr = '';
+        for (var attempt = 1; attempt <= 3 && !j; attempt++) {
+          try {
+            var r = await fetch('/api/chunk', {
+              method: 'POST',
+              headers: { 'x-pass': pass(), 'content-type': 'application/octet-stream' },
+              body: blob
+            });
+            if (!r.ok) { lastErr = await readError(r); } else { j = await r.json(); }
+          } catch (e) { lastErr = (e && e.message) || 'شبكة'; }
+          if (!j) {
+            setStatus('إعادة محاولة الجزء ' + (i + 1) + '… (' + lastErr + ')', Math.round(i / total * 40));
+            await new Promise(function (res) { setTimeout(res, 1500 * attempt); });
+          }
+        }
+        if (!j) throw new Error('الجزء ' + (i + 1) + ' فشل: ' + lastErr);
+        shas.push(j.sha);
+        setStatus('جاري الرفع… ' + (i + 1) + ' من ' + total, Math.round((i + 1) / total * 40));
+      }
+      setStatus('جاري تجهيز المهمة…', 45);
+      var fr = await fetch('/api/finish', {
+        method: 'POST',
+        headers: { 'x-pass': pass(), 'content-type': 'application/json' },
+        body: JSON.stringify({ filename: file.name, preset: preset(), count: copies(), chunks: shas })
+      });
+      if (!fr.ok) throw new Error(await readError(fr));
+      var job = await fr.json();
+      poll(job.job, job.run_url);
+    } catch (e) {
+      fail('وقف: ' + (e && e.message ? e.message : 'خطأ'));
+    }
+  });
+
+  function poll(job, runUrl) {
+    var started = Date.now();
+    setStatus('المهمة اتبعتت. الرندر هيبدأ خلال ثواني…', 50);
+    function tick() {
+      fetch('/api/status?job=' + encodeURIComponent(job))
+        .then(function (r) { return r.json(); })
+        .then(function (s) {
+          var secs = Math.round((Date.now() - started) / 1000);
+          if (!s.status || s.status === 'queued' || s.status === 'waiting') {
+            setStatus('مستني الدور… (' + secs + ' ث)', 52);
+          } else if (s.status === 'in_progress') {
+            setStatus('جاري الرندر… (' + secs + ' ث)', 70);
+          } else if (s.conclusion === 'success') {
+            done(s); return;
+          } else if (s.conclusion) {
+            fail('الرندر فشل (' + s.conclusion + '). التفاصيل: ' + (s.run_url || runUrl || ''));
+            return;
+          }
+          if (secs > 2400) { fail('خد وقت أطول من المتوقع. اللوج: ' + (s.run_url || runUrl || '')); return; }
+          timer = setTimeout(tick, 6000);
+        })
+        .catch(function () { timer = setTimeout(tick, 8000); });
+    }
+    tick();
+  }
+
+  function done(s) {
+    busy = false; go.disabled = false;
+    var files = s.assets.filter(function (a) { return /\.mp4$/i.test(a.name); })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); });
+    setStatus('خلص. ' + files.length + ' نسخة جاهزة للتنزيل.', 100);
+    var list = $('list');
+    files.forEach(function (a) {
+      var li = document.createElement('li');
+      var left = document.createElement('div');
+      left.innerHTML = '<div class="name">' + a.name + '</div><div class="meta">' + human(a.size) + '</div>';
+      var link = document.createElement('a');
+      link.className = 'dl'; link.href = a.url; link.textContent = 'نزّل';
+      li.appendChild(left); li.appendChild(link);
+      list.appendChild(li);
+    });
+    if (s.report_url) { $('report').href = s.report_url; $('report').style.display = ''; }
+    else { $('report').style.display = 'none'; }
+    $('results').hidden = false;
+  }
+})();
+</script>
+</body>
+</html>
