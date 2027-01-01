@@ -1,0 +1,113 @@
+name: render
+
+run-name: job-${{ inputs.job }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: job id
+        required: true
+      preset:
+        description: light | medium | strong
+        required: true
+        default: medium
+      count:
+        description: number of copies
+        required: true
+        default: '3'
+      url:
+        description: source link (empty for an upload)
+        required: false
+        default: ''
+      mode:
+        description: same | split
+        required: false
+        default: same
+      split_by:
+        description: count | length
+        required: false
+        default: count
+      split_value:
+        description: parts count or part length in seconds
+        required: false
+        default: '3'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-${{ inputs.job }}
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: ffmpeg version
+        run: |
+          ffmpeg -hide_banner -version | head -2
+          command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          ffprobe -version | head -1
+
+      - name: Fetch the video from the link
+        if: inputs.url != ''
+        env:
+          URL: ${{ inputs.url }}
+          COOKIES: ${{ secrets.YT_COOKIES_B64 }}
+        run: |
+          set +e
+          python3 -m pip install --quiet --upgrade yt-dlp curl_cffi
+          ARGS="--no-playlist --retries 3"
+          if [ -n "$COOKIES" ]; then
+            printf '%s' "$COOKIES" | base64 -d > /tmp/cookies.txt
+            ARGS="$ARGS --cookies /tmp/cookies.txt"
+          fi
+          yt-dlp $ARGS -f "bv*+ba/b" --merge-output-format mp4 -o /tmp/source.mp4 "$URL" 2>/tmp/err.txt
+          code=$?
+          if [ $code -ne 0 ] || [ ! -s /tmp/source.mp4 ]; then
+            tail -5 /tmp/err.txt
+            grep -i -m1 -E "ERROR|Sign in|Unsupported|not available|private" /tmp/err.txt > error.txt || tail -2 /tmp/err.txt > error.txt
+            echo "error.txt:"; cat error.txt
+            exit 1
+          fi
+          ls -l /tmp/source.mp4
+
+      - name: Render copies
+        env:
+          JOB: ${{ inputs.job }}
+          PRESET: ${{ inputs.preset }}
+          COUNT: ${{ inputs.count }}
+          SRC_FILE: ${{ inputs.url != '' && '/tmp/source.mp4' || '' }}
+          MODE: ${{ inputs.mode }}
+          SPLIT_BY: ${{ inputs.split_by }}
+          SPLIT_VALUE: ${{ inputs.split_value }}
+        run: python3 scripts/make_copies.py
+
+      - name: Publish release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB: ${{ inputs.job }}
+        run: |
+          set -e
+          FILES=""
+          for f in out/*.mp4 report.txt report.json error.txt; do
+            if [ -f "$f" ]; then FILES="$FILES $f"; fi
+          done
+          echo "assets:$FILES"
+          if [ -z "$FILES" ]; then echo "nothing to publish"; exit 1; fi
+          gh release create "job-$JOB" --title "نسخ $JOB" \
+            --notes "نسخ فيديو — $JOB (preset: ${{ inputs.preset }}, count: ${{ inputs.count }})" \
+            $FILES || gh release upload "job-$JOB" $FILES --clobber
+
+      - name: Delete job branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB: ${{ inputs.job }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/job-$JOB" || true
